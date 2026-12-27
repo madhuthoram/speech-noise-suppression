@@ -1,0 +1,30 @@
+{
+  "params": 872353,
+  "step_vs_gru_max_abs_diff": 2.980232238769531e-07,
+  "onnx_fp32_vs_torch_max_abs_diff": 1.341104507446289e-07,
+  "fp32_kb": 3418.3818359375,
+  "int8_kb": 881.64453125,
+  "int8_op_counts": {
+    "Constant": 56,
+    "Pow": 1,
+    "Gather": 2,
+    "Add": 15,
+    "DynamicQuantizeLinear": 6,
+    "Log": 1,
+    "Mul": 18,
+    "MatMulInteger": 6,
+    "Sub": 3,
+    "Cast": 6,
+    "Div": 1,
+    "Slice": 12,
+    "Relu": 1,
+    "Sigmoid": 5,
+    "Tanh": 2,
+    "Unsqueeze": 2,
+    "Concat": 1
+  },
+  "fp32_us_per_frame": 79.27759733380906,
+  "int8_us_per_frame": 39.093347334225356,
+  "frame_budget_us": 10000,
+  "device": "Apple M2 CPU, 1 thread, ONNX Runtime 1.23.2"
+}
