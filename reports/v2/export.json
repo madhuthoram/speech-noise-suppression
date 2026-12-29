@@ -1,0 +1,23 @@
+{
+ "parameters": 94586,
+ "frame_ms": 32.0,
+ "step_ms": 16.0,
+ "matrix_products_in_int8": 22,
+ "matrix_products_in_fp32": 6,
+ "convolutions_in_fp32": 6,
+ "fp32": {
+  "kb": 435.4306640625,
+  "microseconds": {
+   "network": 224.41598633304238,
+   "everything": 245.38347231767452
+  }
+ },
+ "int8": {
+  "kb": 299.794921875,
+  "microseconds": {
+   "network": 213.995389000047,
+   "everything": 236.42866666583964
+  }
+ },
+ "device": "Apple M2, one processor core, ONNX Runtime 1.23.2"
+}

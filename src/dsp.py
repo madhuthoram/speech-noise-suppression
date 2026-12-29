@@ -9,19 +9,27 @@ SR, N_FFT, HOP = 16000, 320, 160
 WIN = np.sqrt(np.hanning(N_FFT + 1)[:-1]).astype(np.float32)
 
 
-def stft(x):
-    pad = np.concatenate([np.zeros(HOP, x.dtype), x, np.zeros(N_FFT, x.dtype)])
-    n = (len(pad) - N_FFT) // HOP + 1
-    frames = sliding_window_view(pad, N_FFT)[::HOP][:n]
-    return np.fft.rfft(frames * WIN, axis=-1)            # (frames, 161)
+def window(size):
+    return np.sqrt(np.hanning(size + 1)[:-1]).astype(np.float32)
+
+
+def stft(x, size=N_FFT):
+    """Frames of `size` samples that overlap by half."""
+    hop = size // 2
+    pad = np.concatenate([np.zeros(hop, x.dtype), x, np.zeros(size, x.dtype)])
+    n = (len(pad) - size) // hop + 1
+    frames = sliding_window_view(pad, size)[::hop][:n]
+    return np.fft.rfft(frames * window(size), axis=-1)   # (frames, size / 2 + 1)
 
 
 def istft(X, length):
-    frames = np.fft.irfft(X, n=N_FFT, axis=-1) * WIN
-    out = np.zeros(HOP * (len(frames) - 1) + N_FFT, np.float32)
+    size = 2 * (X.shape[-1] - 1)
+    hop = size // 2
+    frames = np.fft.irfft(X, n=size, axis=-1) * window(size)
+    out = np.zeros(hop * (len(frames) - 1) + size, np.float32)
     for i, f in enumerate(frames):
-        out[i * HOP:i * HOP + N_FFT] += f
-    return out[HOP:HOP + length]
+        out[i * hop:i * hop + size] += f
+    return out[hop:hop + length]
 
 
 def noise_psd_min_stats(power, alpha=0.85, window=150, bias=1.5):

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hear the noise go away</title>
+<style>
+:root { --ink: #1f2328; --soft: #59636e; --line: #d9dee3; --paper: #ffffff; --back: #f4f6f8; --main: #1f6fd0; --on-main: #ffffff; }
+@media (prefers-color-scheme: dark) { :root { --ink: #e8ecf0; --soft: #a3adb8; --line: #363d45; --paper: #1c2127; --back: #13171b; --main: #6cabf5; --on-main: #10151a; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--back); color: var(--ink); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 760px; margin: 0 auto; padding: 40px 16px 64px; }
+h1 { font-size: 30px; line-height: 1.2; margin: 0 0 12px; text-wrap: balance; }
+h2 { font-size: 18px; margin: 0; }
+p { margin: 0 0 14px; }
+a { color: var(--main); }
+.card { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 18px; margin: 18px 0; }
+.about { color: var(--soft); font-size: 14px; margin: 2px 0 14px; }
+.versions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+button { font: inherit; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; cursor: pointer; min-height: 44px; }
+button:hover { border-color: var(--main); }
+button:focus-visible { outline: 3px solid var(--main); outline-offset: 2px; }
+.versions small { display: block; color: var(--soft); font-size: 13px; font-variant-numeric: tabular-nums; }
+.versions button[aria-pressed=true] { border-color: var(--main); box-shadow: inset 0 0 0 1px var(--main); font-weight: 600; }
+.versions button[aria-pressed=true] small { font-weight: 400; }
+.view { position: relative; margin: 14px 0; border-radius: 6px; overflow: hidden; background: #fff; cursor: pointer; }
+.view img { display: block; width: 100%; height: 130px; }
+.view i { position: absolute; top: 0; bottom: 0; left: 0; width: 2px; background: #d1450b; }
+.bar { display: flex; align-items: center; gap: 14px; }
+.play { background: var(--main); border-color: var(--main); color: var(--on-main); min-width: 92px; font-weight: 600; }
+.now { color: var(--soft); font-size: 14px; }
+.wide { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 8px 10px; border-bottom: 1px solid var(--line); font-weight: 400; }
+th:first-child { text-align: left; }
+thead th { color: var(--soft); font-size: 14px; }
+.small { color: var(--soft); font-size: 14px; }
+@media (max-width: 560px) { .versions { grid-template-columns: repeat(2, 1fr); } h1 { font-size: 26px; } }
+</style>
+</head>
+<body>
+<main>
+<h1>Hear the noise go away</h1>
+<p>A small program removes background noise from speech while a person is talking. The clean sound comes
+out only 32 milliseconds later. Press play, then switch between the versions: the sound goes on at the same place.</p>
+<p class="small">The recordings were chosen by a fixed rule: for each noise level, the one with the middle improvement over the first model. The last
+one is the recording where the second model does worst against the first. The program never heard these two speakers before.</p>
+{{cards}}
+<h2>All 824 test recordings</h2>
+<div class="wide"><table>
+<thead><tr><th scope="col">Version</th><th scope="col">Sound quality (PESQ)</th><th scope="col">Clarity (STOI)</th><th scope="col">Signal strength (SI-SDR)</th></tr></thead>
+<tbody>{{table}}</tbody></table></div>
+<p class="small">Higher is better in every column. These are scores from a computer; nobody was asked to listen and judge.</p>
+<p class="small">Voices and noise: VoiceBank+DEMAND by C. Valentini-Botinhao, University of Edinburgh, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+The versions "First model" and "Second model" are changed: the noise was removed. Code and details:
+<a href="https://github.com/madhuthoram/speech-noise-suppression">github.com/madhuthoram/speech-noise-suppression</a></p>
+</main>
+<script>
+let playing = null;
+document.querySelectorAll(".card").forEach(card => {
+  const buttons = [...card.querySelectorAll(".versions button")], play = card.querySelector(".play"), view = card.querySelector(".view");
+  const line = view.querySelector("i"), image = view.querySelector("img"), now = card.querySelector(".now");
+  const sounds = buttons.map(b => {  // loaded as a whole: not every web server can jump to a place inside a file
+    const s = new Audio(), file = b.dataset.file + ".wav";
+    fetch(file).then(r => r.blob()).then(x => { s.src = URL.createObjectURL(x); }).catch(() => { s.src = file; });
+    return s;
+  });
+  let k = 0;
+  const stop = () => { sounds[k].pause(); play.textContent = "Play"; };
+  const start = () => { if (playing && playing !== stop) playing(); playing = stop; sounds[k].play(); play.textContent = "Pause"; draw(); };
+  const draw = () => { const s = sounds[k]; line.style.left = 100 * (s.currentTime / (s.duration || 1)) + "%"; if (!s.paused) requestAnimationFrame(draw); };
+  sounds.forEach(s => s.addEventListener("ended", () => { s.currentTime = 0; play.textContent = "Play"; draw(); }));
+  play.addEventListener("click", () => sounds[k].paused ? start() : stop());
+  buttons.forEach((b, n) => b.addEventListener("click", () => {
+    const on = !sounds[k].paused, at = sounds[k].currentTime;
+    sounds[k].pause();
+    k = n;
+    sounds[k].currentTime = at;
+    buttons.forEach((x, m) => x.setAttribute("aria-pressed", m === n));
+    image.src = b.dataset.file + ".png";
+    now.textContent = b.firstChild.textContent;
+    on ? start() : draw();
+  }));
+  view.addEventListener("click", e => { const box = view.getBoundingClientRect(); sounds[k].currentTime = (e.clientX - box.left) / box.width * (sounds[k].duration || 0); draw(); });
+});
+</script>
+</body>
+</html>
